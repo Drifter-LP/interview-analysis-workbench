@@ -69,7 +69,7 @@
 .workspace-header .wc-stepper-item.done .wc-stepper-dot{background:#e3f5f2;color:#007d76;}
 .workspace-header .wc-stepper-item.done .wc-stepper-label{color:#0e6c66;font-weight:500;}
 .workspace-header .wc-stepper-item.active .wc-stepper-dot{background:#00877e;color:#fff;}
-.workspace-header .wc-stepper-item.active .wc-stepper-label{color:#14262a;font-weight:600;}
+.workspace-header .wc-stepper-item.active .wc-stepper-label{color:inherit;font-weight:600;}
 .workspace-header .wc-stepper-item:disabled .wc-stepper-label{color:#7b8e94;}
 .workspace-header .wc-stepper-line{width:18px;height:1px;background:#dce5e7;flex:none;margin:0 2px;}
 .workspace-header .wc-stepper-line.is-done{background:#b4ddd7;}

@@ -54,4 +54,11 @@ class ProfileTests(unittest.TestCase):
   self.assertEqual([u['active'] for u in self.store.users()],[1,1,1,1,0])
  def test_invite_still_requires_admin(self):
   with self.assertRaises(SiteError):self.store.invite('not_allowed',actor='missing')
+ def test_guides_are_durable_and_account_scoped(self):
+  self.store.mark_guide_seen(self.user['id'],'editor-empty')
+  self.store.mark_guide_seen(self.user['id'],'editor-empty')
+  restored=Store(self.store.home)
+  self.assertEqual(restored.guide_seen(self.user['id']),['editor-empty'])
+  self.assertEqual(restored.guide_seen('another-user'),[])
+  with self.assertRaises(SiteError):restored.mark_guide_seen(self.user['id'],'../invalid')
 if __name__=='__main__':unittest.main()

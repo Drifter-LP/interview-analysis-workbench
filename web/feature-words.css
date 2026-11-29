@@ -52,8 +52,8 @@
 #wordCooccurrence .fw-toolbar-actions .fw-mode{min-width:0;max-width:100%;width:auto;padding-right:24px;}
 #wordCooccurrence button.fw-ai{gap:5px;background:#eaf6f3;border-color:#b6dbd5;font-weight:600;}
 #wordCooccurrence .fw-filters{display:flex;align-items:center;gap:8px;padding:12px 14px 0;}
-#wordCooccurrence .fw-filters input[type=search]{flex:1;min-width:0;min-height:34px;height:34px;padding:0 10px;}
-#wordCooccurrence .fw-single-filter{display:flex;align-items:center;gap:6px;min-height:34px;padding:0 8px;border:1px solid #d5e4e4;border-radius:8px;white-space:nowrap;font-size:var(--text-sm,13px);cursor:pointer;}
+#wordCooccurrence .fw-filters input[type=search]{flex:1;min-width:0;min-height:34px;height:34px;margin:0;padding:0 10px;}
+#wordCooccurrence .fw-single-filter{display:flex;align-items:center;gap:6px;box-sizing:border-box;min-height:34px;height:34px;margin:0;padding:0 8px;border:1px solid #d5e4e4;border-radius:8px;white-space:nowrap;font-size:var(--text-sm,13px);font-weight:400;cursor:pointer;}
 #wordCooccurrence .fw-single-filter input{margin:0;padding:0;min-height:0;accent-color:#008780;}
 #wordCooccurrence .fw-word-list{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;flex:0 1 auto;max-height:clamp(238px,calc(100dvh - 330px),620px);overflow:auto;padding:10px 14px 13px;}
 #wordCooccurrence .fw-word-list[hidden]{display:none;}

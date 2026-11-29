@@ -1,7 +1,7 @@
 /* Independent review gate. Text is immutable; only offsets are edited. */
 (() => {
- const css=document.createElement('link');css.rel='stylesheet';css.href='/assets/word-cooccurrence.css?v=feature-review-spacing-1';document.head.append(css);
- const selectionCss=document.createElement('link');selectionCss.rel='stylesheet';selectionCss.href='/assets/cooccurrence-selection.css?v=word-ui-layout-1';document.head.append(selectionCss);
+ const css=document.createElement('link');css.rel='stylesheet';css.href='/assets/word-cooccurrence.css?v=word-guide-stepper-1';document.head.append(css);
+ const selectionCss=document.createElement('link');selectionCss.rel='stylesheet';selectionCss.href='/assets/cooccurrence-selection.css?v=word-guide-stepper-1';document.head.append(selectionCss);
  const reviewCss=document.createElement('link');reviewCss.rel='stylesheet';reviewCss.href='/assets/cooccurrence-review.css?v=chunk-route-spacing-1';document.head.append(reviewCss);
  const root=document.createElement('section');root.id='wordCooccurrence';root.hidden=true;document.querySelector('#focused').append(root);
  const picker=document.createElement('select'),status=document.createElement('span'),save=document.createElement('button'),next=document.createElement('button');
@@ -20,20 +20,23 @@
   const currentStep=selecting||!draft||draft.status==='failed'?1:(draft.step||1);
   const hasBlocks=!!(draft&&draft.interviews?.length&&draft.status!=='running'&&draft.status!=='failed');
   const items=[
-   [1,'1. 选择访谈稿'+(hasBlocks?` (${draft.interviews.length}篇)`:''),true],
-   [2,'2. 切块复核',hasBlocks&&!draft?.history_id],
-   [3,'3. 特征词确认',hasBlocks&&!!draft?.confirmed&&!draft?.history_id],
-   [4,'4. 词语共现图',hasBlocks&&!!draft?.graph]
+   [1,'选择访谈稿'+(hasBlocks?` (${draft.interviews.length}篇)`:''),true],
+   [2,'切块复核',hasBlocks&&!draft?.history_id],
+   [3,'特征词确认',hasBlocks&&!!draft?.confirmed&&!draft?.history_id],
+   [4,'词语共现图',hasBlocks&&!!draft?.graph]
   ];
   const signature=JSON.stringify([currentStep,items]);
   if(signature===stepperSignature)return stepperNav;
   stepperSignature=signature;
   stepperNav.replaceChildren();
   for(const [idx,[s,label,enabled]] of items.entries()){
-   if(idx>0){const arrow=document.createElement('span');arrow.className='wc-stepper-arrow';arrow.setAttribute('aria-hidden','true');arrow.textContent='›';stepperNav.append(arrow);}
-   const btn=document.createElement('button');btn.type='button';btn.className='wc-stepper-item'+(currentStep===s?' active':enabled?' done':'');btn.dataset.step=String(s);btn.textContent=label;btn.disabled=!enabled&&currentStep!==s;
-   if(currentStep===s)btn.setAttribute('aria-current','step');
-   btn.onclick=()=>{if(currentStep!==s)window.wordCooccurrence.setStep(s);};
+   if(idx>0){const line=document.createElement('span');line.className='wc-stepper-line'+(s<=currentStep?' is-done':'');line.setAttribute('aria-hidden','true');stepperNav.append(line);}
+   const isCurrent=currentStep===s,isDone=s<currentStep&&enabled;
+   const btn=document.createElement('button');btn.type='button';btn.className='wc-stepper-item'+(isCurrent?' active':isDone?' done':'');btn.dataset.step=String(s);btn.disabled=!enabled&&!isCurrent;
+   if(isCurrent)btn.setAttribute('aria-current','step');
+   const dot=document.createElement('span');dot.className='wc-stepper-dot';dot.setAttribute('aria-hidden','true');dot.textContent=isDone?'✓':String(s);
+   const labelEl=document.createElement('span');labelEl.className='wc-stepper-label';labelEl.textContent=label;btn.append(dot,labelEl);
+   btn.onclick=()=>{if(!isCurrent)window.wordCooccurrence.setStep(s);};
    stepperNav.append(btn);
   }
   return stepperNav;
@@ -259,7 +262,13 @@ function activate(){active=true;root.hidden=false;document.querySelector('#focus
   root.replaceChildren();save.hidden=next.hidden=!draft||selecting||draft.status==='running'||draft.status==='failed';save.hidden=save.hidden||currentStep!==2;next.hidden=next.hidden||currentStep===4||currentStep===1;next.textContent=currentStep===3?'确认特征词':'确认切块并继续 →';next.removeAttribute('title');
   saveResult.disabled=selecting||!draft?.graph||!!draft?.history_id||!!draft?.stale||draft?.status==='running'||draft?.status==='failed';status.textContent=selecting?'选择访谈稿':draft?.history_id?'历史结果 · 只读':dirty?'未保存':draft?.stale?'原文已更新':draft?.status==='running'?draft.progress||'AI正在切块…':draft?'草稿已保存':'';
   refreshStepper();
-  if(!pid){root.textContent='请先选择研究项目。';return;}
+  if(!pid){
+   const projects=Array.isArray(researchProjects)?researchProjects:[];
+   const chips=projects.slice(0,4).map(p=>`<button type="button" class="wc-quick-proj" data-pick-proj="${esc(p.id)}">${esc(p.name)}<small>${(p.interviews||[]).length} 篇访谈</small></button>`).join('');
+   root.innerHTML=`<div class="wc-no-project-stage"><section class="wc-no-project-card"><div class="wc-no-project-icon" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="6"/><path d="m20 20-4.2-4.2"/><path d="M8.5 11h5M11 8.5v5"/></svg></div><h2>先选择一个研究项目，再开始词语探索</h2><p>词语探索会基于项目内的访谈材料进行话题切块与共现统计。请先在右上角选择研究项目，或直接点击下方已有项目进入。</p>${chips?`<div class="wc-quick-proj-label">快捷进入已有项目</div><div class="wc-quick-proj-list">${chips}</div>`:''}<div class="wc-flow-preview"><div><strong>1. 选择访谈稿</strong><span>勾选纳入统计的访谈材料</span></div><div><strong>2. 切块复核</strong><span>微调话题边界与统计范围</span></div><div><strong>3. 特征词确认</strong><span>筛选核心词与过滤停用词</span></div><div><strong>4. 词语共现图</strong><span>生成共现网络与原文证据</span></div></div></section></div>`;
+   root.querySelectorAll('[data-pick-proj]').forEach(btn=>{btn.onclick=()=>{picker.value=btn.dataset.pickProj;picker.dispatchEvent(new Event('change'));};});
+   return;
+  }
   if(!draft||draft.status==='failed'||selecting){renderStart();return;}
   if(draft.status==='running'){
    root.innerHTML=`<div class="wc-selection-page"><div class="wc-selection-title"><h2>正在准备话题块</h2><span class="wc-selection-intro">优先复用已有话题索引，缺少索引时新建。</span></div><div class="wc-selection-grid"><section class="wc-material-card wc-running-card"><div class="wc-running-center" role="status"><span class="wc-running-spinner" aria-hidden="true"></span><h3>正在准备话题块…</h3><p>优先复用已有索引，缺少索引时新建；完成后将自动进入切块复核。</p></div><footer><span class="wc-running-tip">可切换到其它页面，任务将在后台继续运行</span></footer></section><aside class="wc-followup"><h3>后续流程说明</h3><ol><li><span class="wc-step-number">2</span><div><strong>切块复核</strong><p>检查话题讨论边界，支持拆分与合并。</p></div></li><li><span class="wc-step-number">3</span><div><strong>特征词确认</strong><p>剔除停用词，勾选有研究意义的核心词。</p></div></li><li><span class="wc-step-number">4</span><div><strong>词语共现图</strong><p>查看关联排行、共现矩阵与原文证据。</p></div></li></ol><p class="wc-selection-note">提示：准备完成后将自动进入「2. 切块复核」，无需手动刷新。</p></aside></div></div>`;

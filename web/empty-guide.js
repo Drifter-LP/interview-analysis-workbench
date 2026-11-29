@@ -35,7 +35,7 @@
         <span class="cm-step-pill" id="cmStepPill">1 / 3</span>
         <div class="cm-step-dots" id="cmStepDots" role="tablist" aria-label="引导步骤"></div>
       </div>
-      <button type="button" class="cm-tour-close" id="cmCloseBtn" title="暂不显示指引" aria-label="关闭操作指引">×</button>
+      <button type="button" class="cm-tour-close" id="cmCloseBtn" title="关闭指引" aria-label="关闭操作指引">×</button>
     </div>
     <h3 class="cm-tour-title" id="cmStepTitle"></h3>
     <p class="cm-tour-desc" id="cmStepDesc"></p>
@@ -66,7 +66,24 @@
   let activeScene = null;
   let stepIndex = 0;
   let highlightedTarget = null;
-  const dismissedScenes = new Set();
+  let tourOpen = false;
+  const seenInTab = new Set();
+  function storageKey(scene) {
+    const session = window.workbenchSession;
+    const identity = session?.role === 'guest' ? 'guest' : (session?.id ?? session?.username ?? 'local');
+    return `wb-guide-seen-v1:${encodeURIComponent(identity)}:${scene}`;
+  }
+  function hasSeen(scene) {
+    const key = storageKey(scene);
+    if (seenInTab.has(key)) return true;
+    try { return localStorage.getItem(key) === '1'; } catch { return false; }
+  }
+  function markSeen(scene) {
+    const key = storageKey(scene);
+    if (seenInTab.has(key)) return;
+    seenInTab.add(key);
+    try { localStorage.setItem(key, '1'); } catch {}
+  }
 
   function isVisible(el) {
     if (!el || !el.isConnected || el.hidden) return false;
@@ -87,7 +104,7 @@
   }
 
   function hasOpenModal() {
-    return !!document.querySelector('dialog[open]');
+    return !!document.querySelector('dialog[open],.fw-popover:popover-open,#wbChangelogBackdrop:not([hidden])');
   }
 
   function hasAnyCompletedInterview() {
@@ -95,7 +112,7 @@
   }
 
   function getScenes() {
-    return {
+    const scenes = {
       'focused-theme': {
         isActive() {
           const analysisView = $('#analysis');
@@ -104,7 +121,6 @@
           if (focusedPanel.classList.contains('network-active') || window.wordCooccurrence?.active) return false;
           const navTask = window.researchNavigation?.task || 'theme';
           if (navTask !== 'theme') return false;
-          if (typeof currentThemeAnalysis !== 'undefined' && currentThemeAnalysis) return false;
           if ($('#themePanel .theme-integration-warning')) return false;
           return true;
         },
@@ -131,14 +147,48 @@
           }
         ]
       },
+      'focused-words': {
+        isActive() {
+          const analysisView = $('#analysis');
+          const focusedPanel = $('#focused');
+          if (!analysisView?.classList.contains('active') || !focusedPanel?.classList.contains('active')) return false;
+          return window.researchNavigation?.task === 'words';
+        },
+        steps: [
+          {
+            target: () => firstVisible(['.wc-scope-trigger', '.wc-no-project-card']),
+            title: '第 0 步：先选定当前要分析的研究项目',
+            desc: '在右上角选择研究项目；如果还没有项目，请先到「访谈资料」新建项目并添加访谈稿。'
+          },
+          {
+            target: () => firstVisible(['.wc-material-card', '.wc-material-rows']),
+            title: '第 1 步：勾选至少 1 篇访谈稿',
+            desc: '支持按名称搜索或点击「预览 ›」核对原文；确认切块设置后，点击「准备话题块 →」进入切块复核。'
+          },
+          {
+            target: () => firstVisible(['#wordCooccurrence .wc-middle', '#wordCooccurrence .wc-issues']),
+            title: '第 2 步：检查话题边界与统计范围',
+            desc: '按右侧核查理由处理超长块（拆分或合并），资料头默认排除统计；确认无误后点击「确认切块并继续」。'
+          },
+          {
+            target: () => firstVisible(['.fw-candidates', '.fw-word-list']),
+            title: '第 3 步：筛选有研究意义的核心特征词',
+            desc: '至少勾选 2 个词作为共现节点，可点「AI 推荐」或调整停用词快速过滤虚词，右侧可核对原文例句。'
+          },
+          {
+            target: () => firstVisible(['#wordCooccurrence .wn-workspace', '#wordCooccurrence .wc-graph']),
+            title: '第 4 步：查看词语共现图并溯源原文',
+            desc: '点击图谱节点或连线可查看共现话块证据；可切换矩阵或和弦图，完成后点右上角「保存结果」归档。'
+          }
+        ]
+      },
       'focused-codes': {
         isActive() {
           const analysisView = $('#analysis');
           const focusedPanel = $('#focused');
           if (!analysisView?.classList.contains('active') || !focusedPanel?.classList.contains('active')) return false;
           if (window.researchNavigation?.task !== 'codes') return false;
-          const table = $('#matrixTable');
-          return !table || !table.querySelector('thead');
+          return true;
         },
         steps: [
           {
@@ -148,8 +198,8 @@
           },
           {
             target: () => firstVisible(['.nav-item[data-tab="familiarity"]']),
-            title: '前往单篇访谈确认编码',
-            desc: '当前项目尚无已确认的编码片段；可先进入「单篇访谈分析 → 访谈编码」生成并审核编码。'
+            title: '到单篇访谈中审核或补充编码',
+            desc: '这里只汇总人工确认的编码。可到「单篇访谈分析 → 访谈编码」核对每篇访谈的编码及其原文。'
           }
         ]
       },
@@ -157,7 +207,7 @@
         isActive() {
           const editorView = $('#editor');
           if (!editorView?.classList.contains('active')) return false;
-          return typeof selected === 'undefined' || !selected;
+          return true;
         },
         steps: [
           {
@@ -177,7 +227,7 @@
           const analysisView = $('#analysis');
           const famPanel = $('#familiarity');
           if (!analysisView?.classList.contains('active') || !famPanel?.classList.contains('active')) return false;
-          return typeof selected === 'undefined' || !selected;
+          return true;
         },
         steps: [
           {
@@ -197,7 +247,7 @@
           const analysisView = $('#analysis');
           const codingPanel = $('#coding');
           if (!analysisView?.classList.contains('active') || !codingPanel?.classList.contains('active')) return false;
-          return typeof selected === 'undefined' || !selected;
+          return true;
         },
         steps: [
           {
@@ -213,6 +263,14 @@
         ]
       }
     };
+    const wordScene = scenes['focused-words'];
+    delete scenes['focused-words'];
+    if (wordScene.isActive() && !window.wordCooccurrence?.loading && !$('#wordCooccurrence .wc-running-center')) {
+      const stages = ['.wc-no-project-card', '.wc-material-card', '.wc-middle', '.fw-candidates', ':is(.wn-workspace,.wc-graph)'];
+      const stage = stages.findIndex(selector => isVisible($(`#wordCooccurrence ${selector}`)));
+      if (stage >= 0) scenes[`focused-words-${stage}`] = {isActive: () => true, steps: [wordScene.steps[stage]]};
+    }
+    return scenes;
   }
 
   function clearHighlight() {
@@ -333,6 +391,7 @@
 
     root.hidden = false;
     reopenPill.hidden = true;
+    markSeen(sceneKey);
 
     if (highlightedTarget !== target) {
       clearHighlight();
@@ -397,6 +456,7 @@
 
     if (!matchedKey || !matchedScene) {
       activeScene = null;
+      tourOpen = false;
       root.hidden = true;
       reopenPill.hidden = true;
       clearHighlight();
@@ -406,9 +466,10 @@
     if (activeScene !== matchedKey) {
       activeScene = matchedKey;
       stepIndex = 0;
+      tourOpen = !hasSeen(matchedKey);
     }
 
-    if (dismissedScenes.has(matchedKey)) {
+    if (!tourOpen) {
       root.hidden = true;
       reopenPill.hidden = false;
       clearHighlight();
@@ -420,14 +481,14 @@
 
   closeBtn.onclick = e => {
     e.stopPropagation();
-    if (activeScene) dismissedScenes.add(activeScene);
+    tourOpen = false;
     syncGuide();
   };
 
   secondaryBtn.onclick = e => {
     e.stopPropagation();
     if (stepIndex === 0) {
-      if (activeScene) dismissedScenes.add(activeScene);
+      tourOpen = false;
     } else {
       stepIndex = Math.max(0, stepIndex - 1);
     }
@@ -442,14 +503,14 @@
     if (stepIndex < scene.steps.length - 1) {
       stepIndex += 1;
     } else {
-      dismissedScenes.add(activeScene);
+      tourOpen = false;
     }
     syncGuide();
   };
 
   reopenPill.onclick = e => {
     e.stopPropagation();
-    if (activeScene) dismissedScenes.delete(activeScene);
+    tourOpen = true;
     stepIndex = 0;
     syncGuide();
   };
@@ -490,8 +551,8 @@
   }
   // Dialogs live outside main; opening one must suppress the coachmark too.
   const modalObserver = new MutationObserver(scheduleSync);
-  for (const dialog of document.querySelectorAll('dialog')) {
-    modalObserver.observe(dialog, { attributes: true, attributeFilter: ['open'] });
+  for (const dialog of document.querySelectorAll('dialog,#wbChangelogBackdrop')) {
+    modalObserver.observe(dialog, { attributes: true, attributeFilter: ['open','hidden'] });
   }
 
   const headerEl = document.querySelector('.workspace-header');
@@ -508,16 +569,16 @@
     refresh: scheduleSync,
     setStep(idx) {
       stepIndex = Number(idx) || 0;
-      if (activeScene) dismissedScenes.delete(activeScene);
+      tourOpen = true;
       syncGuide();
     },
     open() {
-      if (activeScene) dismissedScenes.delete(activeScene);
+      tourOpen = true;
       stepIndex = 0;
       syncGuide();
     },
     dismiss() {
-      if (activeScene) dismissedScenes.add(activeScene);
+      tourOpen = false;
       syncGuide();
     },
     get state() {

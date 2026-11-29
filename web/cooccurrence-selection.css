@@ -60,3 +60,20 @@
 .wc-running-tip { font-size: var(--text-xs, 12px) !important; color: #6b838a !important; }
 @media(max-width:950px){.wc-selection-grid{grid-template-columns:minmax(0,1fr)}}
 @media(prefers-reduced-motion:reduce){.wc-running-spinner{animation:none}}
+
+/* Word Exploration Step 0: No-project empty guide card */
+.wc-no-project-stage { display: flex; align-items: center; justify-content: center; min-height: 460px; padding: 24px; }
+.wc-no-project-card { width: min(680px, 100%); background: #fff; border: 1px solid #dce7e5; border-radius: 16px; padding: 32px 34px 26px; text-align: center; box-shadow: 0 10px 30px rgba(15, 48, 54, 0.05); }
+.wc-no-project-icon { width: 48px; height: 48px; margin: 0 auto 14px; border-radius: 12px; background: #e7f6f4; color: #008f86; display: grid; place-items: center; }
+.wc-no-project-card h2 { margin: 0 0 8px; font-size: var(--text-xl, 18px); font-weight: 600; color: #142d36; }
+.wc-no-project-card > p { margin: 0 auto 20px; max-width: 500px; font-size: var(--text-sm, 13px); line-height: 1.65; color: #5b727a; }
+.wc-quick-proj-label { font-size: var(--text-xs, 12px); color: #6b838a; margin-bottom: 10px; }
+.wc-quick-proj-list { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-bottom: 24px; }
+.wc-quick-proj { height: 36px; padding: 0 14px; border: 1px solid #cbe2de; border-radius: 999px; background: #f6fbfa; color: #142d36; font-size: var(--text-base, 14px); font-weight: 500; display: inline-flex; align-items: center; gap: 8px; cursor: pointer; }
+.wc-quick-proj:hover { border-color: #008f86; background: #e7f6f4; }
+.wc-quick-proj small { font-size: var(--text-xs, 12px); color: #0b7870; }
+.wc-flow-preview { padding-top: 18px; border-top: 1px solid #ebf2f0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; text-align: left; }
+.wc-flow-preview > div { padding: 10px 12px; border-radius: 10px; background: #f8fbfa; }
+.wc-flow-preview strong { display: block; font-size: var(--text-sm, 13px); font-weight: 600; color: #142d36; margin-bottom: 3px; }
+.wc-flow-preview span { display: block; font-size: var(--text-xs, 12px); line-height: 1.45; color: #5b727a; }
+@media (max-width: 720px) { .wc-flow-preview { grid-template-columns: repeat(2, 1fr); } }

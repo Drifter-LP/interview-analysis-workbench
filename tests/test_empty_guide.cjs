@@ -6,7 +6,9 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),path
   p.on('pageerror',e=>errors.push(e.message));
   const base=process.env.GUIDE_QA_ORIGIN||'http://127.0.0.1:9896';
   assert.ok((await p.request.post(base+'/auth/login',{headers:{Origin:base},data:{username:'qa_owner',password:'temporary-qa-login-123'}})).ok());
-  await p.goto(base+'/');await p.waitForFunction(()=>window.emptyCoachmarkGuide&&typeof switchView==='function');
+  await p.route('**/auth/changelog',route=>route.fulfill({json:{items:[]}}));
+  p.setDefaultNavigationTimeout(60000);
+  await p.goto(base+'/',{waitUntil:'domcontentloaded'});await p.waitForFunction(()=>window.emptyCoachmarkGuide&&typeof switchView==='function');
   await p.evaluate(()=>switchView('editor'));await p.locator('#cmTourRoot').waitFor();
   assert.equal(await p.locator('#cmStepPill').innerText(),'1 / 2');
   await p.locator('#cmPrimaryBtn').click();assert.equal(await p.locator('#cmStepPill').innerText(),'2 / 2');
@@ -25,8 +27,34 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),path
   await p.setViewportSize({width:1440,height:960});await p.evaluate(()=>switchView('analysis','familiarity'));
   await p.waitForTimeout(450);assert.equal(await p.locator('#cmTourRoot').isVisible(),true);
   await p.screenshot({path:path.resolve(__dirname,'../outputs/empty-guide-desktop.png')});
+  // A guide counts as seen when it actually appears, even if the user leaves without dismissing it.
+  await p.evaluate(()=>switchView('editor'));await p.locator('#cmReopenPill').waitFor();assert.ok(await p.locator('#cmTourRoot').isHidden());
+  await p.evaluate(()=>switchView('analysis','familiarity'));
+  await p.locator('#cmReopenPill').waitFor();assert.ok(await p.locator('#cmTourRoot').isHidden());
+  await p.reload({waitUntil:'domcontentloaded'});await p.waitForFunction(()=>!!window.emptyCoachmarkGuide);
+  await p.evaluate(()=>switchView('editor'));await p.locator('#cmReopenPill').waitFor();assert.ok(await p.locator('#cmTourRoot').isHidden());
+  await p.locator('#cmReopenPill').click();await p.locator('#cmTourRoot').waitFor();
+  await p.locator('#cmCloseBtn').click();
+  await p.waitForFunction(()=>!!window.researchNavigation);
+  await p.route('**/api/research-projects/guide-qa/word-cooccurrence**',route=>{
+   const draft={status:'review',step:2,confirmed:true,revision:1,candidates:[{word:'社区',blocks:1}],interviews:[{id:'synthetic',name:'界面验收访谈',text:'社区',blocks:[{id:'qa',start:0,end:2,include:true,kind:'content',tokens:['社区']}],issues:[]}]};
+   return route.fulfill({json:route.request().url().endsWith('/history')?[]:draft});
+  });
+  await p.evaluate(()=>{const item={id:'guide-qa',name:'引导验收项目',interviews:[]};researchProjects=[item];selectedResearchProject=item;switchView('analysis','focused');});
+  await p.getByRole('button',{name:'词语探索',exact:true}).click();
+  await p.waitForFunction(()=>window.emptyCoachmarkGuide.state.activeScene==='focused-words-2'&&window.emptyCoachmarkGuide.state.visible);
+  assert.match(await p.locator('#cmStepTitle').textContent(),/检查话题边界/);
+  await p.locator('#cmCloseBtn').click();
+  await p.locator('.wc-stepper [data-step="3"]').click();
+  await p.waitForFunction(()=>window.emptyCoachmarkGuide.state.activeScene==='focused-words-3'&&window.emptyCoachmarkGuide.state.visible);
+  assert.match(await p.locator('#cmStepTitle').textContent(),/核心特征词/);
+  await p.locator('#cmCloseBtn').click();
+  await p.locator('.wc-stepper [data-step="2"]').click();
+  await p.waitForFunction(()=>window.emptyCoachmarkGuide.state.activeScene==='focused-words-2'&&!window.emptyCoachmarkGuide.state.visible);
+  await p.locator('.wc-stepper [data-step="3"]').click();
+  await p.waitForFunction(()=>window.emptyCoachmarkGuide.state.activeScene==='focused-words-3'&&!window.emptyCoachmarkGuide.state.visible);
   await p.evaluate(()=>switchView('workspace'));await p.waitForTimeout(250);
   assert.equal(await p.locator('#cmTourRoot').isVisible(),false);
-  assert.deepEqual(errors,[]);console.log('PASS: steps, close/reopen, focus, modal suppression, mobile bounds, scene switch, no page errors');
+  assert.deepEqual(errors,[]);console.log('PASS: once per screen across navigation and refresh, manual reopen, per-step word guides, modal and mobile bounds');
  }finally{await b.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

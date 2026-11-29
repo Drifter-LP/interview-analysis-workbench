@@ -96,6 +96,7 @@ class Store:
             CREATE TABLE IF NOT EXISTS user_profiles(
               user_id TEXT PRIMARY KEY, avatar TEXT NOT NULL DEFAULT '', updated REAL NOT NULL,
               display_name TEXT NOT NULL DEFAULT '');
+            CREATE TABLE IF NOT EXISTS guide_seen(user_id TEXT NOT NULL,scene TEXT NOT NULL,PRIMARY KEY(user_id,scene));
             ''')
         # One-shot migration. 0 denotes no cap in the legacy NOT NULL columns.
         with self.db(True) as db:
@@ -293,6 +294,16 @@ class Store:
         with self.db() as db:
             row = db.execute('SELECT calls,tokens FROM usage WHERE day=? AND user_id=?', (day, user_id)).fetchone()
         return {'day_utc': day, 'calls': row['calls'] if row else 0, 'tokens': row['tokens'] if row else 0}
+
+    def guide_seen(self, user_id):
+        with self.db() as db:
+            return [r['scene'] for r in db.execute('SELECT scene FROM guide_seen WHERE user_id=?',(user_id,))]
+
+    def mark_guide_seen(self, user_id, scene):
+        if not isinstance(scene,str) or not re.fullmatch(r'[a-z0-9-]{1,80}',scene):
+            raise SiteError('指引标识无效')
+        with self.db(True) as db:
+            db.execute('INSERT OR IGNORE INTO guide_seen VALUES(?,?)',(user_id,scene))
 
     def users(self):
         day = datetime.now(timezone.utc).strftime('%Y-%m-%d')

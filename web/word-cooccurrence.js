@@ -89,7 +89,7 @@
   if(items.length)items[(i<0?(e.key==='ArrowDown'?0:items.length-1):((i+(e.key==='ArrowDown'?1:-1)+items.length)%items.length))]?.focus();
  });
  document.addEventListener('click',e=>{if(!scopeControl.contains(e.target))closeScope();});
- async function loadHistory(){const rows=await request('/history');historyPicker.replaceChildren(new Option('分析记录',''),...rows.map(r=>new Option(r.name+' · '+new Date(r.saved_at*1000).toLocaleString(),r.id)));historyPicker.value=draft?.history_id||'';}
+ async function loadHistory(project=pid){const rows=await request('/history');if(project!==pid)return;historyPicker.replaceChildren(new Option('分析记录',''),...rows.map(r=>new Option(r.name+' · '+new Date(r.saved_at*1000).toLocaleString(),r.id)));historyPicker.value=draft?.history_id||'';}
  historyPicker.onchange=async()=>{
   if(busy||loading){historyPicker.value=draft?.history_id||'';return;}
   if(dirty&&!confirm('当前改动尚未保存，放弃并切换？')){historyPicker.value=draft?.history_id||'';return;}
@@ -208,7 +208,8 @@
  }
  function payload(confirm=false){return {revision:draft.revision,confirm,interviews:draft.interviews.map(t=>({id:t.id,blocks:t.blocks,resolved:t.issues.flatMap((x,i)=>x.resolved?[i]:[])}))};}
  async function persist(confirm=false){const r=await request('','PUT',payload(confirm));draft.revision=r.revision;draft.step=r.step;dirty=false;status.textContent='草稿已保存';if(confirm)await reload();}
- async function reload(){loading=true;selecting=false;save.hidden=next.hidden=true;saveResult.disabled=true;status.textContent='正在加载…';historyPicker.disabled=true;window.workspaceHeader?.refresh();try{draft=await request('');await loadHistory();tid=draft?.interviews.some(t=>t.id===tid)?tid:draft?.interviews[0]?.id||'';}finally{loading=false;historyPicker.disabled=false;render();window.workspaceHeader?.refresh();}clearTimeout(poll);if(draft?.status==='running')poll=setTimeout(()=>reload().catch(e=>toast(e.message)),3000);}
+ let reloadSequence=0;
+ async function reload(){const sequence=++reloadSequence,project=pid;loading=true;selecting=false;save.hidden=next.hidden=true;saveResult.disabled=true;status.textContent='正在加载…';historyPicker.disabled=true;window.workspaceHeader?.refresh();try{const value=await request('');if(sequence!==reloadSequence||project!==pid)return;draft=value;tid=draft?.interviews.some(t=>t.id===tid)?tid:draft?.interviews[0]?.id||'';}finally{if(sequence===reloadSequence&&project===pid){loading=false;render();window.workspaceHeader?.refresh();}}if(sequence!==reloadSequence||project!==pid)return;loadHistory(project).catch(()=>{if(sequence===reloadSequence)historyPicker.title='分析记录读取失败，重新进入可重试';}).finally(()=>{if(sequence===reloadSequence){historyPicker.disabled=false;window.workspaceHeader?.refresh();}});clearTimeout(poll);if(draft?.status==='running')poll=setTimeout(()=>reload().catch(e=>toast(e.message)),3000);}
  save.onclick=guard(()=>persist());next.onclick=guard(async()=>{if(draft?.step===2)await persist(true);else if(draft?.step===3){const words=draft.selected_words||[];if(words.length<2){toast('请至少勾选 2 个特征词以生成共现图');return;}await request('/graph','POST',{words});await reload();}});
  picker.onchange=guard(async()=>{
   if(dirty&&!confirm('当前改动尚未保存，放弃这些改动并切换项目？')){picker.value=pid;return;}

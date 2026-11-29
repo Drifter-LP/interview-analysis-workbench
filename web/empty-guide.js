@@ -74,15 +74,23 @@
     return `wb-guide-seen-v1:${encodeURIComponent(identity)}:${scene}`;
   }
   function hasSeen(scene) {
+    if (window.workbenchSession?.guide_seen?.includes(scene)) return true;
     const key = storageKey(scene);
     if (seenInTab.has(key)) return true;
-    try { return localStorage.getItem(key) === '1'; } catch { return false; }
+    try { if(localStorage.getItem(key)==='1'){markSeen(scene);return true;}return false; } catch { return false; }
   }
   function markSeen(scene) {
     const key = storageKey(scene);
     if (seenInTab.has(key)) return;
     seenInTab.add(key);
     try { localStorage.setItem(key, '1'); } catch {}
+    const session=window.workbenchSession;
+    if(session?.id&&session?.csrf){
+      session.guide_seen??=[];
+      if(!session.guide_seen.includes(scene))session.guide_seen.push(scene);
+      const persist=()=>fetch('/auth/guide-seen',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':session.csrf},body:JSON.stringify({scene}),keepalive:true}).then(r=>{if(!r.ok)throw Error('guide save failed')});
+      persist().catch(()=>setTimeout(()=>persist().catch(()=>{}),1500));
+    }
   }
 
   function isVisible(el) {

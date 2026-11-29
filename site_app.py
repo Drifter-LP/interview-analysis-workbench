@@ -399,6 +399,9 @@ async def auth(action: str, request: Request):
         response.delete_cookie(PENDING)
         return response
     data = await small_json(request)
+    if action == 'guide-seen':
+        store.mark_guide_seen(request.state.user['id'],data.get('scene'))
+        return JSONResponse({'ok':True})
     if action == 'guest':
         if request.state.user:
             return JSONResponse({'ok': True})
@@ -621,6 +624,7 @@ addEventListener('focus',async()=>{if(checking||Date.now()-lastFocusCheck<20000)
 def workspace_html(content, request, text_only, guest_style):
     session = request.state.user
     boot = {key: session[key] for key in ('id', 'username', 'display_name', 'role', 'csrf')}
+    boot['guide_seen'] = store.guide_seen(session['id'])
     if session['role'] == 'guest':
         boot['guest'] = {'expires': guests.info(store, session['id'])['expires']}
     script = '<script>window.workbenchSession=' + json.dumps(boot, ensure_ascii=True).replace('<', r'\u003c') + ';</script>'

@@ -73,8 +73,28 @@ const origin=process.env.WORD_SCOPE_QA_ORIGIN||'http://127.0.0.1:9919';
   await p.getByRole('button',{name:'返回当前草稿',exact:true}).click();
   await local.waitFor();
   assert.equal(reads.length,requestsBeforeDraftReturn);
+  const spacingOf=async features=>await p.locator('#wordCooccurrence > .wc-heading').evaluate((row,isFeatures)=>{
+   const bounds=row.getBoundingClientRect(),title=row.querySelector('h2').getBoundingClientRect();
+   const actions=row.querySelector(isFeatures?'.fw-settings':'.wc-heading-actions').getBoundingClientRect();
+   const panel=document.querySelector(isFeatures?'.fw-grid':'.wc-layout').getBoundingClientRect();
+   const content=document.querySelector('#focused').getBoundingClientRect(),tabbar=document.querySelector('.workspace-header').getBoundingClientRect();
+   return Object.fromEntries(Object.entries({
+    left:title.left-content.left,panelLeft:panel.left-content.left,right:content.right-panel.right,
+    tabGap:bounds.top-tabbar.bottom,panelGap:panel.top-bounds.bottom,
+    height:bounds.height,above:actions.top-bounds.top,below:bounds.bottom-actions.bottom,
+    titleCenter:(title.bottom+title.top-actions.bottom-actions.top)/2,
+   }).map(([key,value])=>[key,Math.round(value*10)/10||0]));
+  },features);
+  const reviewSpacing=await spacingOf(false);
   await p.locator('.wc-stepper [data-step="3"]').click();
   const generate=p.getByRole('button',{name:/确认特征词并生成/});
+  await generate.waitFor();
+  const featureSpacing=await spacingOf(true);
+  assert.deepEqual(featureSpacing,reviewSpacing);
+  assert.equal(featureSpacing.above,8);
+  assert.equal(featureSpacing.below,8);
+  if(process.env.FEATURE_QA_PNG)await p.screenshot({path:process.env.FEATURE_QA_PNG});
+  console.log('Matched review and feature layouts:',JSON.stringify(featureSpacing));
   assert.ok(await generate.isDisabled());
   await p.locator('.fw-word input[data-word="社区"]').check();assert.ok(await generate.isDisabled());
   await p.locator('.wc-stepper [data-step="2"]').click();await local.waitFor();
@@ -110,6 +130,7 @@ const origin=process.env.WORD_SCOPE_QA_ORIGIN||'http://127.0.0.1:9919';
   await p.setViewportSize({width:390,height:800});await trigger.click();const m=await menu.boundingBox();assert.ok(m.x>=0&&m.x+m.width<=391,JSON.stringify(m));
   const mobileColumns=locator=>locator.evaluate(el=>getComputedStyle(el).gridTemplateColumns.trim().split(/\s+/).length);
   assert.equal(await mobileColumns(p.locator('.fw-grid')),1);
+  assert.ok(await p.locator('#wordCooccurrence > .fw-heading').evaluate(el=>el.scrollWidth<=el.clientWidth+1));
   await trigger.click();running=true;await p.evaluate(()=>window.wordCooccurrence.activate());
   await p.locator('.wc-running-center').getByRole('heading',{name:/正在准备话题块/}).waitFor();
   assert.equal(await mobileColumns(p.locator('.wc-selection-grid')),1);

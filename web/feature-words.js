@@ -3,15 +3,20 @@ window.renderFeatureWords = function({root,heading,nextButton,draft,autoTokenize
  const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;};
  const button=(text,cls='')=>{const n=el('button',cls,text);n.type='button';return n;};
  const page=el('div','fw-page');root.append(page);
- const settings=el('div','fw-settings'),scope=el('label','','统计范围');
- const mode=el('select');mode.setAttribute('aria-label','统计文本范围');mode.title='仅受访者回答：只统计明确标注的受访者回答；整块原文包含提问。';mode.append(new Option('仅受访者回答','answers'),new Option('整块原文（包含提问）','all'));mode.value=draft.token_mode||'answers';scope.append(mode);
- const initial=new Set(draft.stopwords||[]);let stops=new Set(initial),saving=false,focusWord='';
+ const settings=el('div','fw-settings');
+ const mode=el('select','fw-mode');mode.setAttribute('aria-label','统计文本范围');mode.title='仅受访者回答：只统计明确标注的受访者回答；整块原文包含提问。';mode.append(new Option('仅受访者回答','answers'),new Option('整块原文（包含提问）','all'));mode.value=draft.token_mode||'answers';
+ const initial=new Set(draft.stopwords||[]);let stops=new Set(initial),saving=false,focusWord='',hitIndex=0;
  const changed=()=>stops.size!==initial.size||[...stops].some(w=>!initial.has(w));
- const stopButton=button(`停用词 · ${initial.size} 个`,'fw-stop-trigger');stopButton.setAttribute('aria-expanded','false');
- const rerun=button('重新分词');rerun.hidden=Array.isArray(draft.candidates)&&draft.candidates.length>0;settings.append(scope,stopButton,rerun);if(nextButton)settings.append(nextButton);if(heading){heading.classList.add('fw-heading');heading.append(settings);}else page.append(settings);
+ const stopButton=button('停用词','fw-stop-trigger');stopButton.title=`管理停用词（${initial.size} 个）`;stopButton.setAttribute('aria-expanded','false');stopButton.setAttribute('aria-haspopup','dialog');
+ const rerun=button('重新分词');rerun.hidden=Array.isArray(draft.candidates)&&draft.candidates.length>0;settings.append(rerun);if(nextButton){nextButton.title='确认已选词并生成词语共现图';settings.append(nextButton);}if(heading){heading.classList.add('fw-heading');heading.append(settings);}else page.append(settings);
  const grid=el('div','fw-grid'),main=el('section','fw-candidates'),side=el('aside','fw-selected');grid.append(main,side);page.append(grid);
- const toolbar=el('div','fw-toolbar'),title=el('h3','',`候选词 · ${(draft.candidates||[]).length}`),search=el('input'),sort=el('select'),clear=button('清空选择');
- search.type='search';search.placeholder='搜索候选词';search.setAttribute('aria-label','搜索候选词');sort.setAttribute('aria-label','候选词排序');sort.append(new Option('按词频排序','frequency'),new Option('按名称排序','name'));const ai=button('AI 推荐','fw-ai');ai.innerHTML='<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true" style="margin-right:4px"><path d="M8 1.5 9.6 6.4 14.5 8 9.6 9.6 8 14.5 6.4 9.6 1.5 8 6.4 6.4Z"/></svg><span>AI 推荐</span>',toolbarActions=el('div','fw-toolbar-actions');toolbarActions.append(search,sort,ai,clear);toolbar.append(title,toolbarActions);main.append(toolbar);
+ const toolbar=el('div','fw-toolbar'),title=el('h3','','候选词'),search=el('input'),single=el('input');
+ const total=el('small','fw-total');title.append(total);
+ search.type='search';search.placeholder='搜索候选词';search.setAttribute('aria-label','搜索候选词');
+ const ai=button('AI 推荐','fw-ai');ai.innerHTML='<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M8 1.5 9.6 6.4 14.5 8 9.6 9.6 8 14.5 6.4 9.6 1.5 8 6.4 6.4Z"/></svg><span>AI 推荐</span>';
+ const toolbarActions=el('div','fw-toolbar-actions');toolbarActions.append(mode,ai);toolbar.append(title,toolbarActions);
+ const filters=el('div','fw-filters'),singleLabel=el('label','fw-single-filter');single.type='checkbox';singleLabel.append(single,'隐藏单字词');filters.append(search,singleLabel);main.append(toolbar,filters);
+ const sideHead=el('div','fw-side-head'),sideTitle=el('h3'),sideBody=el('div','fw-side-body');sideHead.append(sideTitle,stopButton);side.append(sideHead,sideBody);
  const recommendationBox=el('section','fw-recommendation');recommendationBox.hidden=true;main.append(recommendationBox);
  const objective=el('input');objective.placeholder='研究关注点（可选，例如：医保政策如何影响诊疗）';objective.maxLength=1000;objective.setAttribute('aria-label','AI推荐研究关注点');
  const run=button('开始推荐','primary'),dismiss=button('收起'),actions=el('div','fw-recommend-actions'),recommendations=el('div','fw-recommend-results');run.title='使用 DeepSeek Flash；仅发送项目名称、候选词及块频和填写的关注点，不发送访谈原文或录音。';actions.append(run,dismiss);recommendationBox.append(objective,actions,recommendations);
@@ -29,31 +34,48 @@ window.renderFeatureWords = function({root,heading,nextButton,draft,autoTokenize
   finally{recommending=false;if(page.isConnected){run.disabled=false;run.textContent='重新推荐';rerun.disabled=stopButton.disabled=mode.disabled=false;}}
  };
  const list=el('div','fw-word-list');main.append(list);const empty=el('div','fw-empty-state');main.append(empty);
+ const resultFooter=el('footer','fw-result-footer'),resultCount=el('span');resultFooter.append(resultCount,el('span','','数字表示包含该词的文本块数'));main.append(resultFooter);
  const valid=new Set((draft.candidates||[]).map(x=>x.word)),chosen=new Set((draft.selected_words||[]).filter(w=>valid.has(w)));draft.selected_words=[...chosen];
  const summary=el('p','fw-note');summary.hidden=true;page.append(summary);
  function preview(word){
-  side.querySelector('.fw-preview')?.remove();if(!word)return;
-  const box=el('section','fw-preview');box.append(el('h3','','原文示例'));
+  sideBody.querySelector('.fw-preview')?.remove();if(!word)return;
+  const box=el('section','fw-preview');box.append(el('h3','',`原文预览 · ${word}`));
   const hits=[];for(const t of draft.interviews||[])for(const b of t.blocks||[])if(b.include&&(b.tokens||[]).includes(word))hits.push({t,b});
-  box.append(el('p','fw-note',`${word} · 命中 ${hits.length} 个文本块`));
-  if(hits.length){const {t,b}=hits[0],quote=el('p','fw-quote');quote.textContent=Array.from(t.text).slice(b.start,b.end).join('');box.append(quote);const link=button('查看原文 →','fw-link');link.onclick=()=>showSource(t,b);box.append(link);}else box.append(el('p','fw-note','重新分词后可查看对应原文。'));
-  side.append(box);
+  if(hits.length){
+   hitIndex=Math.min(hitIndex,hits.length-1);
+   const {t,b}=hits[hitIndex],quoteBox=el('div','fw-quote-box'),quoteHead=el('div','fw-quote-head'),nav=el('div','fw-quote-nav'),quote=el('p','fw-quote');
+   const blockIndex=t.blocks.indexOf(b)+1,label=el('span','',`${t.name} · 第 ${String(blockIndex).padStart(2,'0')} 块`);label.title=t.name;
+   const count=el('span','',`${hitIndex+1} / ${hits.length}`);count.setAttribute('aria-live','polite');nav.append(count);
+   for(const [delta,symbol,name] of [[-1,'‹','上一段原文'],[1,'›','下一段原文']]){
+    const arrow=button(symbol);arrow.setAttribute('aria-label',name);arrow.disabled=!hits[hitIndex+delta];arrow.onclick=()=>{hitIndex+=delta;preview(word);const arrows=[...sideBody.querySelectorAll('.fw-quote-nav button')];(arrows.find(x=>x.getAttribute('aria-label')===name&&!x.disabled)||arrows.find(x=>!x.disabled))?.focus({preventScroll:true});};nav.append(arrow);
+   }
+   quoteHead.append(label,nav);
+   const text=Array.from(t.text).slice(b.start,b.end).join(''),match=text.indexOf(word);
+   if(match<0)quote.textContent=text;else quote.append(text.slice(0,match),el('mark','',word),text.slice(match+word.length));
+   quoteBox.append(quoteHead,quote);box.append(quoteBox);
+   const link=button('查看原文上下文 ↗','fw-link');link.onclick=()=>showSource(t,b);box.append(link);
+  }else box.append(el('p','fw-note','重新分词后可查看对应原文。'));
+  sideBody.append(box);
  }
  function sync(){
   draft.selected_words=[...chosen];
-  const sideHead=el('div','fw-side-head'),sideTitle=el('h3','',`已选特征词 · ${chosen.size}`),sideHint=el('span','fw-side-hint',chosen.size<2?'请至少勾选 2 个词':'将用于生成共现网络');
-  sideHint.classList.toggle('is-warn',chosen.size<2);sideHead.append(sideTitle,sideHint);
-  side.replaceChildren(sideHead);
-  const tags=el('div','fw-selected-tags');for(const word of chosen){const tag=button(word+' ×');tag.setAttribute('aria-label','取消选择 '+word);tag.onclick=()=>{chosen.delete(word);draw();};tags.append(tag);}side.append(tags);
-  if(!chosen.size)side.append(el('p','fw-note','在左侧勾选有研究意义的候选词（至少 2 个），点击词语可在此预览对应原文。'));
+  sideTitle.textContent=`已选特征词 · ${chosen.size}`;
+  if(!chosen.has(focusWord)){focusWord=chosen.values().next().value||'';hitIndex=0;}
+  const tags=el('div','fw-selected-tags');
+  for(const word of chosen){const tag=button(word);tag.title=word;tag.setAttribute('aria-pressed',String(word===focusWord));tag.onclick=()=>{focusWord=word;hitIndex=0;sync();[...sideBody.querySelectorAll('.fw-selected-tags button')].find(x=>x.textContent===word)?.focus({preventScroll:true});};tags.append(tag);}
+  sideBody.replaceChildren(tags);
+  if(chosen.size<2)sideBody.append(el('p','fw-note','请至少勾选 2 个候选词。'));
+  list.querySelector('.fw-focused-word')?.classList.remove('fw-focused-word');
+  if(focusWord)list.querySelector(`input[data-word="${CSS.escape(focusWord)}"]:checked`)?.parentElement.classList.add('fw-focused-word');
   summary.textContent=`已选 ${chosen.size} 个特征词`;
   pending();
-  preview(focusWord||[...chosen][0]);
+  preview(focusWord);
  }
  function draw(){
-  list.replaceChildren();const q=search.value.trim().toLowerCase(),allCandidates=draft.candidates||[],rows=allCandidates.filter(x=>x.word.toLowerCase().includes(q)).slice();
-  rows.sort(sort.value==='name'?(a,b)=>a.word.localeCompare(b.word,'zh-CN'):(a,b)=>b.blocks-a.blocks);
-  for(const x of rows){const label=el('label','fw-word'),input=el('input');input.type='checkbox';input.dataset.word=x.word;input.checked=chosen.has(x.word);label.classList.toggle('selected',input.checked);label.append(input,el('span','',x.word),el('small','',String(x.blocks)));input.onchange=()=>{input.checked?chosen.add(x.word):chosen.delete(x.word);focusWord=x.word;label.classList.toggle('selected',input.checked);sync();};list.append(label);}
+  const scroll=list.scrollTop;list.replaceChildren();const q=search.value.trim().toLowerCase(),allCandidates=draft.candidates||[],rows=allCandidates.filter(x=>x.word.toLowerCase().includes(q)&&(!single.checked||Array.from(x.word).length!==1));
+  rows.sort((a,b)=>b.blocks-a.blocks);
+  total.textContent=`${allCandidates.length} 个`;resultCount.textContent=rows.length===allCandidates.length?`显示全部 ${allCandidates.length} 个候选词`:`显示 ${rows.length} / ${allCandidates.length} 个候选词`;
+  for(const x of rows){const label=el('label','fw-word'),input=el('input'),term=el('span','fw-term',x.word);term.title=x.word;input.type='checkbox';input.dataset.word=x.word;input.checked=chosen.has(x.word);label.classList.toggle('selected',input.checked);label.append(input,term,el('small','',String(x.blocks)));input.onchange=()=>{if(input.checked){chosen.add(x.word);focusWord=x.word;hitIndex=0;}else chosen.delete(x.word);label.classList.toggle('selected',input.checked);sync();};list.append(label);}
   empty.replaceChildren();
   if(saving){
    const box=el('div','fw-loading-state');box.setAttribute('role','status');
@@ -69,9 +91,9 @@ window.renderFeatureWords = function({root,heading,nextButton,draft,autoTokenize
     empty.append(el('p','fw-note','没有匹配的候选词'));
    }
   }
-  empty.hidden=!saving&&!!rows.length;sync();
+  empty.hidden=!saving&&!!rows.length;list.hidden=!rows.length;list.scrollTop=scroll;sync();
  }
- search.oninput=draw;sort.onchange=draw;clear.onclick=()=>{chosen.clear();draw();};draw();
+ search.oninput=single.onchange=()=>{list.scrollTop=0;draw();};draw();
  const pop=el('section','fw-popover');pop.setAttribute('popover','manual');pop.setAttribute('role','dialog');pop.setAttribute('aria-label','停用词管理');page.append(pop);
  const head=el('header'),popTitle=el('h3'),close=button('×','fw-close');close.setAttribute('aria-label','关闭停用词管理');head.append(popTitle,close);
  const find=el('input');find.type='search';find.placeholder='搜索停用词';find.setAttribute('aria-label','搜索停用词');

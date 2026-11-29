@@ -256,7 +256,7 @@ function activate(){active=true;root.hidden=false;document.querySelector('#focus
   const currentStep=selecting||!draft||draft.status==='failed'?1:draft.step;
   saveResult.hidden=currentStep!==4;
   nextBlocked=false;next.disabled=busy;
-  root.replaceChildren();save.hidden=next.hidden=!draft||selecting||draft.status==='running'||draft.status==='failed';save.hidden=save.hidden||currentStep!==2;next.hidden=next.hidden||currentStep===4||currentStep===1;next.textContent=currentStep===3?'确认特征词并生成 →':'确认切块并继续 →';
+  root.replaceChildren();save.hidden=next.hidden=!draft||selecting||draft.status==='running'||draft.status==='failed';save.hidden=save.hidden||currentStep!==2;next.hidden=next.hidden||currentStep===4||currentStep===1;next.textContent=currentStep===3?'确认特征词':'确认切块并继续 →';next.removeAttribute('title');
   saveResult.disabled=selecting||!draft?.graph||!!draft?.history_id||!!draft?.stale||draft?.status==='running'||draft?.status==='failed';status.textContent=selecting?'选择访谈稿':draft?.history_id?'历史结果 · 只读':dirty?'未保存':draft?.stale?'原文已更新':draft?.status==='running'?draft.progress||'AI正在切块…':draft?'草稿已保存':'';
   refreshStepper();
   if(!pid){root.textContent='请先选择研究项目。';return;}

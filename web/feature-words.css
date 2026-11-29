@@ -25,7 +25,8 @@
 @keyframes fw-spin{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){#wordCooccurrence .fw-spinner{display:none}}
 #wordCooccurrence .fw-empty-state .fw-switch-all{margin-top:12px;height:36px;padding:0 16px;font-weight:600;}
-#wordCooccurrence .fw-settings>#wcNext{height:34px;min-height:34px;padding:0 14px;border-radius:7px;background:#00938c;border-color:#00938c;color:#fff;font-weight:600;}
+#wordCooccurrence .fw-settings>#wcNext{height:34px;min-height:34px;padding:0 15px;border-radius:999px;background:#edf8f5;border-color:#b7dcd6;color:#006c64;font-weight:500;}
+#wordCooccurrence .fw-settings>#wcNext:not(:disabled):hover{background:#dff2ec;border-color:#93cac0;}
 #wordCooccurrence .fw-settings>#wcNext:disabled{opacity:.48;cursor:not-allowed;}
 
 /* Word Exploration UI Redesign: Step 3 Feature Words */
@@ -40,3 +41,47 @@
 .fw-selected-tags button { display: inline-block; white-space: nowrap; height: 28px; line-height: 26px; padding: 0 10px; margin: 0 6px 6px 0; border-radius: 999px; background: #fff; border: 1px solid #b8ded9; color: #0b5d57; font-size: var(--text-sm, 13px); }
 .fw-preview { background: #fff; border: 1px solid #e0ecea; border-radius: 12px; padding: 14px 15px; margin-top: 12px; }
 @media(max-width:950px){#wordCooccurrence .fw-grid{grid-template-columns:minmax(0,1fr)}}
+
+/* Feature confirmation: one stable sort order and a responsive candidate grid. */
+#wordCooccurrence .fw-grid{gap:12px;}
+#wordCooccurrence .fw-candidates,#wordCooccurrence .fw-selected{padding:0;background:#fff;border:1px solid #d5e4e4;border-radius:12px;box-shadow:none;}
+#wordCooccurrence .fw-toolbar,#wordCooccurrence .fw-side-head{min-height:54px;margin:0;padding:9px 14px;border-bottom:1px solid #e4eded;}
+#wordCooccurrence .fw-side-head{align-items:center;}
+#wordCooccurrence .fw-total{margin-left:8px;color:#58737d;font-size:var(--text-sm,13px);font-weight:400;}
+#wordCooccurrence .fw-toolbar-actions{gap:8px;}
+#wordCooccurrence .fw-toolbar-actions .fw-mode{min-width:0;max-width:100%;width:auto;padding-right:24px;}
+#wordCooccurrence button.fw-ai{gap:5px;background:#eaf6f3;border-color:#b6dbd5;font-weight:600;}
+#wordCooccurrence .fw-filters{display:flex;align-items:center;gap:8px;padding:12px 14px 0;}
+#wordCooccurrence .fw-filters input[type=search]{flex:1;min-width:0;min-height:34px;height:34px;padding:0 10px;}
+#wordCooccurrence .fw-single-filter{display:flex;align-items:center;gap:6px;min-height:34px;padding:0 8px;border:1px solid #d5e4e4;border-radius:8px;white-space:nowrap;font-size:var(--text-sm,13px);cursor:pointer;}
+#wordCooccurrence .fw-single-filter input{margin:0;padding:0;min-height:0;accent-color:#008780;}
+#wordCooccurrence .fw-word-list{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;flex:0 1 auto;max-height:clamp(238px,calc(100dvh - 330px),620px);overflow:auto;padding:10px 14px 13px;}
+#wordCooccurrence .fw-word-list[hidden]{display:none;}
+#wordCooccurrence .fw-word{min-width:0;border:1px solid transparent;background:#f4f8f7;padding-inline:8px;}
+#wordCooccurrence .fw-word.selected{background:#e7f5f2;border-color:#add8d2;color:#125c57;}
+#wordCooccurrence .fw-word.fw-focused-word{background:#ddf2ee;border-color:#16978e;}
+#wordCooccurrence .fw-word input{flex:none;min-height:0;}
+#wordCooccurrence .fw-term{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+#wordCooccurrence .fw-word small{margin-left:auto;color:#58737d;}
+#wordCooccurrence .fw-result-footer{display:flex;justify-content:space-between;gap:6px 12px;flex-wrap:wrap;margin-top:auto;border-top:1px solid #e4eded;padding:9px 14px;font-size:var(--text-xs,12px);color:#58737d;}
+#wordCooccurrence .fw-recommendation,#wordCooccurrence .fw-empty-state{margin:10px 14px;}
+#wordCooccurrence .fw-side-body{padding:13px 14px;}
+#wordCooccurrence .fw-side-head .fw-stop-trigger{padding:0 7px;min-height:30px;height:30px;border:0;background:transparent;color:#007b73;font-weight:500;}
+#wordCooccurrence .fw-side-head .fw-stop-trigger:hover,#wordCooccurrence .fw-side-head .fw-stop-trigger[aria-expanded=true]{background:#eaf6f3;}
+#wordCooccurrence .fw-selected-tags{display:flex;flex-wrap:wrap;gap:6px;}
+#wordCooccurrence .fw-selected-tags button{margin:0;min-height:28px;max-width:100%;text-overflow:ellipsis;overflow:hidden;}
+#wordCooccurrence .fw-selected-tags button[aria-pressed=true]{background:#e3f5f1;border-color:#8acac1;font-weight:600;}
+#wordCooccurrence .fw-preview{border:0;border-top:1px solid #e4eded;border-radius:0;margin:14px 0 0;padding:13px 0 0;}
+#wordCooccurrence .fw-preview h3{overflow-wrap:anywhere;}
+#wordCooccurrence .fw-quote-box{padding:10px 11px;margin:9px 0 5px;background:#eff7f5;border-left:3px solid #008e88;border-radius:8px;}
+#wordCooccurrence .fw-quote-head,#wordCooccurrence .fw-quote-nav{display:flex;align-items:center;justify-content:space-between;gap:6px;color:#58737d;font-size:var(--text-xs,12px);}
+#wordCooccurrence .fw-quote-head>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+#wordCooccurrence .fw-quote-nav{flex:none;}
+#wordCooccurrence .fw-quote-nav button{min-height:24px;padding:0 7px;}
+#wordCooccurrence .fw-quote{padding:0;margin:6px 0 0;background:none;overflow-wrap:anywhere;}
+#wordCooccurrence .fw-quote mark{background:#ccebe4;color:#105a55;border-radius:3px;}
+@container(min-width:290px){#wordCooccurrence .fw-word-list{grid-template-columns:repeat(2,minmax(0,1fr));}}
+@container(min-width:455px){#wordCooccurrence .fw-word-list{grid-template-columns:repeat(3,minmax(0,1fr));}}
+@container(min-width:605px){#wordCooccurrence .fw-word-list{grid-template-columns:repeat(4,minmax(0,1fr));}}
+@container(min-width:750px){#wordCooccurrence .fw-word-list{grid-template-columns:repeat(5,minmax(0,1fr));}}
+@container(max-width:430px){#wordCooccurrence .fw-toolbar{grid-template-columns:1fr;gap:4px;}}

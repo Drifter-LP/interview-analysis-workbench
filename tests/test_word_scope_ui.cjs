@@ -6,7 +6,7 @@ const origin=process.env.WORD_SCOPE_QA_ORIGIN||'http://127.0.0.1:9919';
   p.setDefaultTimeout(45000);p.on('pageerror',e=>errors.push(e.message));
   assert.ok((await p.request.post(origin+'/auth/login',{headers:{Origin:origin},data:{username:'qa_owner',password:'temporary-qa-login-123'}})).ok());
   await p.route('**/auth/changelog',r=>r.fulfill({json:{items:[]}}));
-  const projects=[{id:'scope-a',name:'社区服务研究',interviews:[],interview_ids:[]},{id:'scope-b',name:'社区活动参与研究',interviews:[],interview_ids:[]}];
+  const projects=[{id:'scope-a',name:'社区服务研究',interviews:[{id:'qa-selection-a',name:'社区志愿服务站访谈稿_虚构验收材料_20261129-203000'},{id:'qa-selection-b',name:'社区活动参与访谈_虚构验收材料'}],interview_ids:['qa-selection-a','qa-selection-b']},{id:'scope-b',name:'社区活动参与研究',interviews:[],interview_ids:[]}];
   const fixtures=id=>['甲','乙'].map((letter,i)=>{const first='受访者：这是隔离测试原文 '+id+letter+'，讨论社区服务',part=Array.from(first).length,text=first+'。另一个话题。';return {id:id+'-'+i,name:'社区服务访谈稿'+letter+'完整版',text,issues:[{start:0,end:2,action:'keep',reason:'确认第一块的边界'},{start:part+1,end:part+3,action:'merge_previous',reason:'核对前一块是否属于同一话题'}],blocks:[{id:id+'-block-'+i+'a',start:0,end:part,include:true,kind:'content',tokens:['社区','服务','药']},{id:id+'-block-'+i+'b',start:part,end:Array.from(text).length,include:true,kind:'content'}]};});
   let fail=false,allWords=false,running=false,recommendAttempts=0;const wordRequests=[],graphRequests=[];
   await p.route(/\/api\/research-projects\/scope-[ab]\/word-cooccurrence/,async r=>{
@@ -76,11 +76,31 @@ const origin=process.env.WORD_SCOPE_QA_ORIGIN||'http://127.0.0.1:9919';
   const stepLabelColor=step=>p.locator(`.wc-stepper [data-step="${step}"] .wc-stepper-label`).evaluate(el=>getComputedStyle(el).color);
   assert.equal(await stepLabelColor(2),'rgb(255, 255, 255)');
   assert.notEqual(await stepLabelColor(1),'rgb(255, 255, 255)');
+  assert.equal(await p.locator('.wc-stepper [data-step="1"] .wc-stepper-label').textContent(),'选择访谈稿');
   const requestsBeforeDraftReturn=reads.length;
   await p.getByRole('button',{name:'+ 新建探索',exact:true}).click();
   await p.locator('.wc-selection-page').waitFor();
   assert.equal(await stepLabelColor(1),'rgb(255, 255, 255)');
   assert.notEqual(await stepLabelColor(2),'rgb(255, 255, 255)');
+  const stepOne=p.locator('.wc-stepper [data-step="1"]');
+  assert.equal(await stepOne.getAttribute('data-step-motion'),'back');
+  const stepStyle=()=>stepOne.evaluate(el=>[getComputedStyle(el).borderRadius,getComputedStyle(el,'::before').animationName,getComputedStyle(el,'::before').backgroundColor]);
+  assert.deepEqual(await stepStyle(),['999px','wc-step-settle','rgb(0, 143, 134)']);
+  await p.emulateMedia({reducedMotion:'reduce'});assert.equal((await stepStyle())[1],'none');
+  await p.emulateMedia({reducedMotion:'no-preference'});
+  const selectLayout=await p.locator('.wc-selection-page').evaluate(page=>{
+   const style=selector=>getComputedStyle(page.querySelector(selector)),box=selector=>page.querySelector(selector).getBoundingClientRect();
+   const search=box('.wc-material-search label'),input=box('.wc-material-search input'),icon=box('.wc-material-search svg');
+   return {intro:style('.wc-selection-intro').fontSize,name:style('.wc-material-row label span').fontSize,summary:style('[data-summary]').fontSize,
+    searchHeight:search.height,searchWidth:search.width,centering:(input.top+input.bottom-icon.top-icon.bottom)/2,
+    actions:[box('.wc-resume-draft').height,box('[data-start]').height]};
+  });
+  assert.deepEqual([selectLayout.intro,selectLayout.name,selectLayout.summary],['12px','13px','13px']);
+  assert.equal(selectLayout.searchHeight,34);assert.ok(selectLayout.searchWidth<=400&&Math.abs(selectLayout.centering)<1);
+  assert.deepEqual(selectLayout.actions,[32,32]);
+  const selectionSearch=p.getByRole('searchbox',{name:'搜索访谈稿'});
+  await selectionSearch.fill('志愿服务');assert.equal(await p.locator('.wc-material-row:visible').count(),1);await selectionSearch.clear();
+  if(process.env.SELECTION_QA_PNG)await p.screenshot({path:process.env.SELECTION_QA_PNG,animations:'disabled'});
   await p.getByRole('button',{name:'返回当前草稿',exact:true}).click();
   await local.waitFor();
   assert.equal(reads.length,requestsBeforeDraftReturn);

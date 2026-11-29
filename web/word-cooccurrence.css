@@ -61,7 +61,7 @@
 .workspace-header .workspace-tab-slot:has(.wc-stepper){min-width:0;max-width:100%;overflow-x:auto;overflow-y:hidden}
 .workspace-header .workspace-tab-slot:has(.wc-stepper)>*{flex-shrink:0}
 .workspace-header .wc-stepper{margin-left:auto;display:inline-flex;align-items:center;gap:4px;flex-wrap:nowrap;}
-.workspace-header .workspace-tab-slot .wc-stepper .wc-stepper-item{height:30px!important;padding:0 8px!important;border:0!important;border-radius:8px!important;background:transparent!important;box-shadow:none!important;display:inline-flex!important;align-items:center!important;gap:7px!important;font-size:var(--text-sm,13px)!important;line-height:1!important;transition:background-color .15s ease;}
+.workspace-header .workspace-tab-slot .wc-stepper .wc-stepper-item{height:30px!important;padding:0 9px!important;border:0!important;border-radius:999px!important;background:transparent!important;box-shadow:none!important;display:inline-flex!important;align-items:center!important;gap:7px!important;font-size:var(--text-sm,13px)!important;line-height:1!important;transition:background-color var(--motion-fast,180ms) var(--ease-out,ease-out);}
 .workspace-header .workspace-tab-slot .wc-stepper .wc-stepper-item:not(:disabled):not(.active):hover{background:#f0f8f7!important;}
 .workspace-header .workspace-tab-slot .wc-stepper .wc-stepper-item:disabled{opacity:1!important;cursor:not-allowed;}
 .workspace-header .wc-stepper-dot{width:19px;height:19px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;flex:none;line-height:1;background:#eef2f3;color:#58717a;}
@@ -82,9 +82,9 @@
 #wordCooccurrence .wc-heading-actions button.primary{background:#00938c;border-color:#00938c;color:#fff;font-weight:600;}
 #wordCooccurrence:has(:is(.wc-layout,.fw-page))>.wc-heading{padding:8px 14px;margin:0;background:#fff;}
 #wordCooccurrence .wc-selection-title{display:flex;align-items:baseline;gap:14px;margin:0 0 12px;flex-wrap:wrap;}
-#wordCooccurrence .wc-selection-intro{margin:0!important;font-size:var(--text-base,14px)!important;color:#687f88;}
-#wordCooccurrence .wc-selection-actions{display:flex;align-items:center;gap:10px;}
-#wordCooccurrence .wc-resume-draft{padding:10px 16px;border-radius:10px;border:1px solid #bddcd9;background:#f2faf9;color:#186661;font-weight:600;white-space:nowrap;}
+#wordCooccurrence .wc-selection-intro{margin:0!important;font-size:var(--text-xs,12px)!important;color:#58737d;}
+#wordCooccurrence .wc-selection-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+#wordCooccurrence .wc-resume-draft{padding:0 11px;height:32px;min-height:32px;border-radius:8px;border:1px solid #bddcd9;background:#f2faf9;color:#186661;font-size:var(--text-sm,13px);font-weight:600;white-space:nowrap;}
 #wordCooccurrence .wc-gear-icon{flex-shrink:0;color:#365965;}
 
 /* Word Exploration UI Redesign: Lightweight borderless stepper */
@@ -101,8 +101,22 @@
   color: #0d7a72 !important;
 }
 .workspace-header .workspace-tab-slot .wc-stepper-item.active {
-  background: #008f86 !important;
-  border-color: #008f86 !important;
+  position: relative;
+  isolation: isolate;
+  background: transparent !important;
   color: #fff !important;
   font-weight: 600 !important;
+}
+.workspace-header .wc-stepper-item.active::before{
+  content:'';position:absolute;inset:0;z-index:-1;border-radius:inherit;background:#008f86;pointer-events:none;
+}
+@media(prefers-reduced-motion:no-preference){
+  .workspace-header .wc-stepper-item[data-step-motion=forward]{--wc-step-offset:-5px;}
+  .workspace-header .wc-stepper-item[data-step-motion=back]{--wc-step-offset:5px;}
+  .workspace-header .wc-stepper-item[data-step-motion]::before{animation:wc-step-settle 230ms var(--ease-out,ease-out) both;}
+}
+@keyframes wc-step-settle{
+  0%{transform:translateX(var(--wc-step-offset)) scaleX(.94);}
+  70%{transform:translateX(0) scaleX(1.018);}
+  100%{transform:none;}
 }

@@ -43,7 +43,7 @@
 .wc-material-card { border-radius: 14px; border-color: #dce7e5; }
 .wc-material-row.selected { background: #fff; box-shadow: inset 3px 0 0 #008f86; }
 .wc-material-row:hover { background: #f5faf9; }
-.wc-material-row label span { font-size: var(--text-base, 14px); font-weight: 500; color: #142d36; }
+.wc-material-row label span { font-size: var(--text-sm, 13px); font-weight: 500; color: #142d36; }
 .wc-material-row .wc-preview { font-size: var(--text-sm, 13px); }
 .wc-followup { background: #f7faf9; border: 0; border-radius: 14px; padding: 18px 20px; }
 .wc-followup h3 { font-size: var(--text-lg, 16px) !important; font-weight: 600; color: #142d36; margin-bottom: 16px; }
@@ -77,3 +77,12 @@
 .wc-flow-preview strong { display: block; font-size: var(--text-sm, 13px); font-weight: 600; color: #142d36; margin-bottom: 3px; }
 .wc-flow-preview span { display: block; font-size: var(--text-xs, 12px); line-height: 1.45; color: #5b727a; }
 @media (max-width: 720px) { .wc-flow-preview { grid-template-columns: repeat(2, 1fr); } }
+
+/* Compact controls on the interview selection page only. */
+#wordCooccurrence .wc-material-search{gap:12px;padding-block:10px;}
+#wordCooccurrence .wc-material-search label{flex:0 1 400px;min-width:0;height:34px;box-sizing:border-box;padding:0 10px;gap:8px;}
+#wordCooccurrence .wc-material-search label:focus-within{border-color:#008b81;}
+#wordCooccurrence .wc-material-search input[type=search]{display:block;flex:1;min-width:0;height:100%;min-height:0;margin:0;font-size:var(--text-sm,13px);line-height:1.4;box-sizing:border-box;}
+#wordCooccurrence .wc-material-search svg{width:16px;height:16px;}
+#wordCooccurrence .wc-material-card footer>[data-summary]{font-size:var(--text-sm,13px);line-height:1.4;}
+#wordCooccurrence .wc-material-card [data-start]{height:32px;min-height:32px;padding:0 12px;border-radius:8px;font-size:var(--text-sm,13px);}

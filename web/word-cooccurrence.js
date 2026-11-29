@@ -1,7 +1,7 @@
 /* Independent review gate. Text is immutable; only offsets are edited. */
 (() => {
- const css=document.createElement('link');css.rel='stylesheet';css.href='/assets/word-cooccurrence.css?v=word-stepper-white-1';document.head.append(css);
- const selectionCss=document.createElement('link');selectionCss.rel='stylesheet';selectionCss.href='/assets/cooccurrence-selection.css?v=word-guide-stepper-1';document.head.append(selectionCss);
+ const css=document.createElement('link');css.rel='stylesheet';css.href='/assets/word-cooccurrence.css?v=word-stepper-pill-1';document.head.append(css);
+ const selectionCss=document.createElement('link');selectionCss.rel='stylesheet';selectionCss.href='/assets/cooccurrence-selection.css?v=word-selection-compact-1';document.head.append(selectionCss);
  const reviewCss=document.createElement('link');reviewCss.rel='stylesheet';reviewCss.href='/assets/cooccurrence-review.css?v=chunk-route-spacing-1';document.head.append(reviewCss);
  const root=document.createElement('section');root.id='wordCooccurrence';root.hidden=true;document.querySelector('#focused').append(root);
  const picker=document.createElement('select'),status=document.createElement('span'),save=document.createElement('button'),next=document.createElement('button');
@@ -20,7 +20,7 @@
   const currentStep=selecting||!draft||draft.status==='failed'?1:(draft.step||1);
   const hasBlocks=!!(draft&&draft.interviews?.length&&draft.status!=='running'&&draft.status!=='failed');
   const items=[
-   [1,'选择访谈稿'+(hasBlocks?` (${draft.interviews.length}篇)`:''),true],
+   [1,'选择访谈稿',true],
    [2,'切块复核',hasBlocks&&!draft?.history_id],
    [3,'特征词确认',hasBlocks&&!!draft?.confirmed&&!draft?.history_id],
    [4,'词语共现图',hasBlocks&&!!draft?.graph]
@@ -28,12 +28,13 @@
   const signature=JSON.stringify([currentStep,items]);
   if(signature===stepperSignature)return stepperNav;
   stepperSignature=signature;
+  const previousStep=Number(stepperNav.querySelector('[aria-current="step"]')?.dataset.step||0);
   stepperNav.replaceChildren();
   for(const [idx,[s,label,enabled]] of items.entries()){
    if(idx>0){const line=document.createElement('span');line.className='wc-stepper-line'+(s<=currentStep?' is-done':'');line.setAttribute('aria-hidden','true');stepperNav.append(line);}
    const isCurrent=currentStep===s,isDone=s<currentStep&&enabled;
    const btn=document.createElement('button');btn.type='button';btn.className='wc-stepper-item'+(isCurrent?' active':isDone?' done':'');btn.dataset.step=String(s);btn.disabled=!enabled&&!isCurrent;
-   if(isCurrent)btn.setAttribute('aria-current','step');
+   if(isCurrent){btn.setAttribute('aria-current','step');if(previousStep&&previousStep!==s)btn.dataset.stepMotion=s>previousStep?'forward':'back';}
    const dot=document.createElement('span');dot.className='wc-stepper-dot';dot.setAttribute('aria-hidden','true');dot.textContent=isDone?'✓':String(s);
    const labelEl=document.createElement('span');labelEl.className='wc-stepper-label';labelEl.textContent=label;btn.append(dot,labelEl);
    btn.onclick=()=>{if(!isCurrent)window.wordCooccurrence.setStep(s);};
